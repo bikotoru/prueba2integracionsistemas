@@ -1,0 +1,80 @@
+services:
+  artemis:
+    image: apache/activemq-artemis:2.31.0
+    container_name: artemis
+    environment:
+      ARTEMIS_USER: admin
+      ARTEMIS_PASSWORD: admin
+    ports:
+      - "8161:8161"
+      - "61616:61616"
+    networks:
+      - technova-net
+
+  marketplace:
+    image: eclipse-temurin:21-jre
+    container_name: marketplace
+    volumes:
+      - ./marketplace-1.0.0-runner.jar:/app/marketplace-1.0.0-runner.jar
+    working_dir: /app
+    command: java -jar marketplace-1.0.0-runner.jar
+    ports:
+      - "8091:8091"
+    networks:
+      - technova-net
+
+  marketplace-adapter:
+    build: ./MarketplaceAdapter
+    container_name: marketplace-adapter
+    depends_on:
+      - artemis
+      - marketplace
+    environment:
+      ARTEMIS_URL: tcp://artemis:61616
+      MARKETPLACE_URL: http://marketplace:8091
+    networks:
+      - technova-net
+
+  traductor-web:
+    build: ./TraductorWeb
+    container_name: traductor-web
+    depends_on:
+      - artemis
+    environment:
+      ARTEMIS_URL: tcp://artemis:61616
+    networks:
+      - technova-net
+
+  traductor-marketplace:
+    build: ./TraductorMarketplace
+    container_name: traductor-marketplace
+    depends_on:
+      - artemis
+    environment:
+      ARTEMIS_URL: tcp://artemis:61616
+    networks:
+      - technova-net
+
+  adapter-facturacion:
+    build: ./AdapterFacturacion
+    container_name: adapter-facturacion
+    depends_on:
+      - artemis
+    environment:
+      ARTEMIS_URL: tcp://artemis:61616
+    networks:
+      - technova-net
+
+  tienda-web:
+    build: ./TiendaWebIntegration
+    container_name: tienda-web
+    depends_on:
+      - artemis
+    environment:
+      ARTEMIS_URL: tcp://artemis:61616
+    networks:
+      - technova-net
+
+networks:
+  technova-net:
+    driver: bridge
